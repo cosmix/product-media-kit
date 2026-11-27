@@ -61,12 +61,12 @@ took. Do not fix failures before writing them down.
 cd ~/x-media                         # (open a new terminal first if Homebrew or uv was just installed)
 /bin/bash --version | head -n 1      # expect 3.2.x: the scripts must work with it
 ./setup.sh --check                   # reports only; changes nothing; media empty, so everything
-./setup.sh                           # downloads VSCO (about 2.2 GB), Chromium, the Whisper model
+./setup.sh --samples                 # downloads VSCO (about 2.2 GB), Chromium, the Whisper model
 ./setup.sh --check
 ./setup.sh --check --for blog        # the blog's scope: no GPU section, ffmpeg a WARN at most
 ```
 
-Run the full `./setup.sh`: `--no-samples` skips the sample libraries, and check 5 needs them.
+Run `./setup.sh --samples`: plain `./setup.sh` skips the sample libraries, and check 5 needs them.
 
 Pass when the last full `--check` shows 0 MISSING (the Gemini API key is a WARN line when it is not
 set) and:

@@ -1,37 +1,35 @@
 #!/usr/bin/env bash
 # Prepare a fresh Linux or macOS machine for this kit. Needs no administrator rights and never uses sudo;
 # system packages come from ./system-deps.sh, which a person runs in their own terminal.
-#   ./setup.sh                install and fetch everything missing
-#   ./setup.sh --no-samples   the same, without the music sample libraries
+#   ./setup.sh                install and fetch everything missing, except the music sample libraries
+#   ./setup.sh --samples      the same, plus the sample libraries a sampled score needs
 #   ./setup.sh --check        only report
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"  # also when sourced
 
 CHECK=0
-WANT_SAMPLES=1
+WANT_SAMPLES=0
 FOR=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --check) CHECK=1 ;;
-    --no-samples) WANT_SAMPLES=0 ;;
+    --samples) WANT_SAMPLES=1 ;;
     --for)
       [ $# -ge 2 ] || { echo "--for needs video, blog or both (try --help)" >&2; exit 2; }
       FOR="$2"; shift ;;
     -h|--help)
       cat <<'EOF'
-Usage: ./setup.sh [--check] [--for video|blog|both] [--no-samples]
+Usage: ./setup.sh [--check] [--for video|blog|both] [--samples]
 
   (no flag)     install Python environments, the Claude Code skills (brand, narration,
                 begin; into .claude/skills/ of this project), Chromium and, for a
-                video, the Whisper model and, when project.json's music is score
-                (the default), the sample libraries: VSCO (about 2.2 GB download),
-                plus the Salamander grand piano (1.2 GB) only when project.json's
-                piano is salamander (./configure.sh)
+                video, the Whisper model; downloads no sample libraries without --samples
   --for MEDIUM  check and set up only what MEDIUM needs: video, blog or both. Without it
                 the media in project.json are used; with none there, everything
-  --no-samples  skip the sample libraries: a video without music, with a Lyria
-                soundtrack, or with a score of synthesized instruments only, does not
-                need them
+  --samples     also download the music sample libraries, when project.json's music
+                is score: VSCO (about 2.2 GB), plus the Salamander grand piano (1.2 GB)
+                only when project.json's piano is salamander (./configure.sh). A
+                video without music or with a Lyria soundtrack does not need them
   --check       report what is ready and what is missing; change nothing
 
 Exit status is 1 if anything required is MISSING, else 0. The Gemini API key,

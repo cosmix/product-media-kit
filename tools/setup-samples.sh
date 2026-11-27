@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Sourced by setup.sh: the music sample libraries, for a video whose project.json music is score
-# (the default) only. VSCO-2 CE always; the Salamander piano only when project.json's piano is
+# only, and downloaded only with ./setup.sh --samples (opt-in; /begin runs it once the human chose
+# a sample score). VSCO-2 CE always; the Salamander piano only when project.json's piano is
 # salamander (./configure.sh --get piano). A Lyria soundtrack or none needs no samples.
 # fetch_archive URL DEST_ARCHIVE: resumable download, renamed only when complete. Some hosts (GitHub's
 # generated zips) ignore Range requests, so a failed resume discards the .part file and retries once.
@@ -43,17 +44,19 @@ sample_set() {
   local done=1
   for p in "$@"; do [ -e "$SAMPLES/$p" ] || done=0; done
   if [ "$done" = 1 ]; then status ok "$name"; return; fi
-  if [ "$CHECK" = 1 ]; then status WARN "$name" "music with sampled instruments only; ./setup.sh downloads it (about $size)"; return; fi
-  if [ "$WANT_SAMPLES" = 0 ]; then status WARN "$name" "skipped (--no-samples): music with sampled instruments only"; return; fi
+  if [ "$CHECK" = 1 ] || [ "$WANT_SAMPLES" = 0 ]; then
+    status WARN "$name" "not downloaded; ./setup.sh --samples downloads it (about $size)"
+    return
+  fi
   warn_disk_space
   echo "          downloading $name (about $size) ..."
   if ! fetch_archive "$url" "$archive"; then
-    status WARN "$name" "download failed; rerun ./setup.sh to resume ($url)"
+    status WARN "$name" "download failed; rerun ./setup.sh --samples to resume ($url)"
   elif unpack "$archive" "$kind" "$top"; then
     status fetched "$name"
   else
     rm -rf "$archive" "$SAMPLES/.extract-$top"
-    status WARN "$name" "archive did not unpack; rerun ./setup.sh to download it again"
+    status WARN "$name" "archive did not unpack; rerun ./setup.sh --samples to download it again"
   fi
 }
 

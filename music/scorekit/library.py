@@ -200,7 +200,7 @@ def vsco(folder: str, pattern: str, layers: list[str], sustained: bool = False) 
         parsed.append((p, note_to_midi(gd["note"]), layers.index(layer),
                        int(gd.get("rr") or 1) - 1))
     if not parsed:
-        hint = "" if base.exists() else " (sample libraries not installed: run ./setup.sh without --no-samples)"
+        hint = "" if base.exists() else " (sample libraries not installed: run ./setup.sh --samples)"
         raise FileNotFoundError(f"no samples matched in {base}{hint}")
     offset = _folder_offset([(p, n) for p, n, _, _ in parsed], folder)
     cents = _tuned(parsed, offset, sustained)

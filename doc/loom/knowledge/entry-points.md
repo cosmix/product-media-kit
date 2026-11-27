@@ -24,7 +24,7 @@ PEP 723 scripts run with `uv run` from the project root: `tools/fonts.py [--chec
 ## Kit scripts
 
 - `./install.sh <project-dir> [--force] [--no-pull] [--no-system] [--setup] [--fps N --piano P] [--music SOURCE]`: copies the kit into a project; exit 2 on bad usage, 1 on conflicts or an incomplete kit.
-- `./setup.sh [--check] [--for video|blog|both] [--no-samples]`: the lead runs it in the project; `--check` changes nothing; exit 1 when any item is MISSING.
+- `./setup.sh [--check] [--for video|blog|both] [--samples]`: the lead runs it in the project; `--samples` downloads the music sample libraries (otherwise none); `--check` changes nothing; exit 1 when any item is MISSING.
 - `./system-deps.sh [--yes] [--dry-run] [--for video|blog|both]`: the only script needing administrator rights; a human runs it in their own terminal, never an agent.
 - `sh tests/smoke.sh <kit-dir>`: end-to-end install and selftests in a scratch project.
 Details: [architecture/kit-plumbing](architecture/kit-plumbing.md). The guides to read for a role: `README.md`, `guides/capture.md`, `guides/video.md`, `guides/blog.md`.

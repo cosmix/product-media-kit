@@ -121,7 +121,8 @@ particular), then the sections for its role before starting:
 ### Video
 
 - `project.json` `fps` and `piano` are the human's choices, saved by `./configure.sh --fps N
-  --piano vsco|salamander` (the `begin` skill asks for any absent one); reuse them when resuming. Captures,
+  --piano vsco|salamander` (the `begin` skill asks for any absent one, and downloads the sample
+  libraries with `./setup.sh --samples` when the music is a sample score); reuse them when resuming. Captures,
   motion graphics and the master render at `fps` (default 30): leave `FPS` out of `edit/edl.py`
   and `--fps` off `motion/render.py` unless the human asks for an override. Where another
   instruction names 60 fps, the saved rate wins. VSCO is the piano unless the human explicitly

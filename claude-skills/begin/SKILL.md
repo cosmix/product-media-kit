@@ -1,20 +1,19 @@
 ---
 name: begin
-description: Begin a product media project in the project folder, or add a medium to one. Confirms or asks which media to make (a video, a blog post or both), keeps what /install saved (frame rate, piano), checks the machine with setup.sh, interviews the human, sets up the Gemini key and the brand, and writes project.json, NOTES.md, rates.json and the reuse inventory before Phase 1. Use on "/begin", "begin", "let's make a video", "write a blog post", "let's write the post", "start the project", on the first session of a project, and when the human asks for the other medium ("now a blog post too", "make a video from this post").
+description: Begin a product media project in the project folder, or add a medium to one. Confirms or asks which media to make (a video, a blog post or both), asks a video's frame rate, music source and piano, checks the machine with setup.sh, interviews the human, sets up the Gemini key and the brand, and writes project.json, NOTES.md, rates.json and the reuse inventory before Phase 1. Use on "/begin", "begin", "let's make a video", "write a blog post", "let's write the post", "start the project", on the first session of a project, and when the human asks for the other medium ("now a blog post too", "make a video from this post").
 ---
 
 # Begin
 
 The kickoff. Run it in the first session of a project (no `NOTES.md`) whatever the human said
 first, and again whenever the human asks for a medium the project does not have yet. You are the
-lead. `/install` (run from the kit folder) has already copied the kit and normally saved `media`,
-`fps` and `piano`; README "Kickoff" and "Reuse between media" give the reasons, this file gives the
-steps. Do them in order and skip any question the human or the records already answered.
+lead. `/install` (run from the kit folder) has already copied the kit and normally saved `media`;
+README "Kickoff" and "Reuse between media" give the reasons, this file gives the steps. Do them in order and skip any question the human or the records already answered.
 
 ## 1. Read what exists
 
-Read `project.json` (`{"slug": ..., "media": [...], "fps": ..., "piano": ...}`; `fps` and `piano`
-are absent until saved) and `NOTES.md` if present. List what the
+Read `project.json` (`{"slug": ..., "media": [...], "fps": ..., "piano": ..., "music": ...}`; `fps`,
+`piano` and `music` are absent until step 3 saves them) and `NOTES.md` if present. List what the
 project already holds, with your file tools:
 
 ```text
@@ -40,12 +39,13 @@ from here on: a medium not chosen gets no question, no check, no role.
 
 ## 3. Video choices, then check the machine
 
-With a video whose `fps` or `piano` is absent from `project.json` (`/install` was skipped, or a
-video is being added), ask these together, before any download or render. Saved answers stand.
+With a video whose `fps`, `piano` or `music` is absent from `project.json` (`/install` saves none
+of them), ask these together, before any download or render. Saved answers stand.
 
 - **Frame rate**: suggest 30 fps; any whole number from 1 to 120. It applies to the captures,
   motion graphics and the master.
 - **Music**: whether the video has music and, with music, its source:
+  - **No music** (`none`): nothing to compose or download.
   - **Sample score** (`score`): the composer writes a score as code, rendered by scorekit from
     sample libraries (VSCO-2 CE, about 2.2 GB). Free; reworked bar by bar.
   - **Lyria** (Google's music model, through the Gemini API, billed; not on the free tier):
@@ -62,16 +62,21 @@ Save them with `./configure.sh --fps <N> --piano <vsco|salamander> --music <sour
 `--piano vsco`, and "you decide" saves 30 fps, VSCO and `score`. Record the choices in `NOTES.md`
 (step 7). `project.json` is the source of truth from here on: where another instruction names 60
 fps, the saved rate wins. To change them later, rerun `./configure.sh` (it keeps `slug` and
-`media`; `--music` can be given alone), then `./setup.sh` for a new piano or a switch to `score`,
-and rerender what the change touches.
+`media`; `--music` can be given alone); a new piano or a switch to `score` needs
+`./setup.sh --samples` to download the libraries. Rerender what the change touches.
 
 Then, with `<media>` as `video`, `blog` or `both`, run `./setup.sh --check --for <media>`. Only
-when it reports MISSING, or a medium is being added, run `./setup.sh --for <media>` (with
-`--no-samples` when the video has no music or the human is unsure; a Lyria or no-music
-project skips the samples by itself) and repeat the check until the
-summary shows `0 MISSING`. WARN lines are optional; explain one only when it matters for this
-project (README "Setup" lists what each affects). A video without captures ignores the Chromium,
-tmux and terminal fonts WARNs ("web/terminal captures only").
+when it reports MISSING, or a medium is being added, run `./setup.sh --for <media>`; it never
+downloads the music sample libraries. Repeat the check until the summary shows `0 MISSING`. WARN
+lines are optional; explain one only when it matters for this project (README "Setup" lists what
+each affects). A video without captures ignores the Chromium, tmux and terminal fonts WARNs
+("web/terminal captures only"). A WARN "not downloaded" on a sample library is expected until the
+music source is `score`.
+
+When the music is `score`, tell the human the download size (VSCO about 2.2 GB, Salamander 1.2 GB
+more) and run `./setup.sh --samples --for <media>`; repeat `./setup.sh --check --for <media>`
+until the summary shows `0 MISSING` and no library WARN remains. Lyria or no music downloads no
+samples.
 
 `setup.sh` needs no administrator rights and neither do you. Never run sudo and never try to
 install a system package (ffmpeg, Mesa, fonts, a command-line tool) yourself, and do not ask the
@@ -173,7 +178,7 @@ needs no key.
 All of these are lead-owned files; write them yourself with the Edit or Write tool.
 
 - **`project.json`**: set or confirm `media` as the chosen media in the agreed order (`["video", "blog"]`,
-  `["blog"]`, ...), keeping `slug` as `install.sh` wrote it and `fps` and `piano` as
+  `["blog"]`, ...), keeping `slug` as `install.sh` wrote it and `fps`, `piano` and `music` as
   `./configure.sh` saved them. Adding a medium appends it. The capture engines and `setup.sh` read
   it for their defaults.
 - **`NOTES.md`**: the decision log (README "`NOTES.md`: the decision log"). A "Kickoff" section

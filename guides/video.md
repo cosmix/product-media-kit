@@ -584,7 +584,7 @@ the same way.
 **A video without music** has no composer and no `music/arrangement.py`. `edit/mix.py` then has no
 music bed, and the credits list no samples ([The mix](#the-mix)). A score of synthesized
 instruments only (`pluck`, `sub`, the synthesized percussion) needs no sample libraries
-(`./setup.sh --no-samples`); a sampled instrument without them stops the render with a message
+(`setup.sh` downloads the libraries only with `./setup.sh --samples`); a sampled instrument without them stops the render with a message
 naming the missing folder.
 
 **Piano choice.** `piano` plays VSCO's Upright Nr1 (CC0) by default. It plays the Salamander
@@ -699,7 +699,7 @@ speech windows and any `tempo_map`.
 
 When `project.json` `music` names a Lyria model, the composer writes a prompt instead of a score
 and `music/lyria.py` turns it into takes, then finishes the take the human picks into the
-soundtrack. No sample libraries are needed (`setup.sh` skips them).
+soundtrack. No sample libraries are needed (do not run `./setup.sh --samples`).
 
 | Model                  | Length                                  | Delivered                | Price (paid tier) |
 | ---------------------- | --------------------------------------- | ------------------------ | ----------------- |

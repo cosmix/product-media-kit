@@ -218,7 +218,7 @@ def test_help_names_slug_and_project_json() -> None:
     assert "project.json" in proc.stdout
 
 
-def test_setup_help_lists_for_check_and_no_samples() -> None:
+def test_setup_help_lists_for_check_and_samples() -> None:
     proc = subprocess.run(
         [BASH, str(KIT / "setup.sh"), "--help"],
         check=False,
@@ -228,8 +228,9 @@ def test_setup_help_lists_for_check_and_no_samples() -> None:
     )
 
     assert proc.returncode == 0
-    for flag in ("--for", "--check", "--no-samples"):
+    for flag in ("--for", "--check", "--samples"):
         assert flag in proc.stdout
+    assert "--no-samples" not in proc.stdout
 
 
 def system_deps_dry_run(*flags: str) -> subprocess.CompletedProcess:
@@ -446,7 +447,28 @@ def test_setup_samples_reports_a_malformed_project_json_instead_of_aborting(tmp_
         shutil.copy2(KIT / name, tmp_path / name)
     (tmp_path / "project.json").write_text("{not json")
 
-    proc = source_setup(tmp_path, "--for video --no-samples", "set -e; fetch_samples; echo reached-the-end")
+    proc = source_setup(tmp_path, "--for video", "set -e; fetch_samples; echo reached-the-end")
 
     assert "reached-the-end" in proc.stdout, proc.stdout + proc.stderr
     assert "MISSING   project.json" in proc.stdout, proc.stdout
+
+
+@pytest.mark.parametrize("project_json", ['{"music": "score"}', "{}"])
+def test_setup_downloads_no_samples_without_the_samples_flag(tmp_path: Path, project_json: str) -> None:
+    """Install and plain setup never fetch the libraries; a stub curl records any attempt."""
+    (tmp_path / "tools").mkdir()
+    for name in ("configure.sh", "tools/project_settings.py"):
+        shutil.copy2(KIT / name, tmp_path / name)
+    (tmp_path / "project.json").write_text(project_json)
+    stub_bin = tmp_path / "stub-bin"
+    stub_bin.mkdir()
+    curl = stub_bin / "curl"
+    curl.write_text(f'#!/bin/sh\necho "$@" >> "{tmp_path}/curl.log"\nexit 1\n')
+    curl.chmod(0o755)
+
+    proc = source_setup(tmp_path, "--for video", f'PATH="{stub_bin}:$PATH"; fetch_samples')
+
+    assert not (tmp_path / "curl.log").exists(), proc.stdout + proc.stderr
+    assert not (tmp_path / "music" / "samples").exists()
+    assert "WARN      VSCO-2 CE" in proc.stdout, proc.stdout
+    assert "./setup.sh --samples downloads it (about 2.2 GB)" in proc.stdout, proc.stdout

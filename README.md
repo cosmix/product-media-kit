@@ -124,7 +124,8 @@ except to install. For each project:
 1. The human starts `claude` in the kit folder and types `/install`. The kit's own `install`
    skill (`.claude/skills/install/SKILL.md`, never copied into projects) asks where the project
    goes and what to make, runs `./install.sh <project-dir> --no-system`, has the human run
-   `./system-deps.sh` in a second terminal, saves the video's choices and runs `./setup.sh`
+   `./system-deps.sh` in a second terminal, saves the media and runs `./setup.sh` (which downloads no
+   sample libraries)
    ([Install into a project](#install-into-a-project)). `install.sh` creates the project folder
    with the engine, the guides, `CLAUDE.md` (from `CLAUDE-project.md`), `project.json` and the
    skills in `.claude/skills/`, and refuses a target inside the kit folder.
@@ -133,13 +134,15 @@ except to install. For each project:
 3. All the work happens in the project folder: the brand files, the records, the script or the
    outline, the captures, the edit, the draft and every render and build.
 
-**`project.json`** names the project, its media and the video's two saved choices:
+**`project.json`** names the project, its media and the video's saved choices:
 
 ```json
-{"slug": "acme-launch", "media": ["video", "blog"], "fps": 30, "piano": "vsco"}
+{"slug": "acme-launch", "media": ["video", "blog"], "fps": 30, "piano": "vsco", "music": "score"}
 ```
 
-`install.sh` writes it once, when absent, with `slug` and an empty `media`. The slug comes from
+`install.sh` writes it once, when absent, with `slug` and an empty `media`; the `fps`, `piano` and
+`music` keys appear when `/begin` asks the video's choices (or when `install.sh --fps`, `--piano` or
+`--music` pre-answers them). The slug comes from
 the folder's name: lowercased, every run of other characters turned into one hyphen, `project`
 when nothing is left (`My_Post` gives `my-post`); the install prints a note when it differs from
 the name. The slug names every deliverable ([Outputs](#outputs)). `media` is an ordered subset of
@@ -162,9 +165,10 @@ read it before the update and re-apply the patches after it. If a `--force` inst
 interrupted, rerun the same command to finish it.
 
 **Each project has its own environments and samples.** `setup.sh` creates the project's Python
-environments and, for a video whose music is a sample score, downloads its own sample libraries
-into `music/samples/`: VSCO-2 CE (about 2.2 GB download), plus the Salamander grand piano (1.2 GB)
-only when `project.json` selects it. A Lyria soundtrack needs no samples.
+environments. It downloads the project's own sample libraries into `music/samples/` only with
+`./setup.sh --samples`, which `/begin` runs once the human has chosen a sample score: VSCO-2 CE
+(about 2.2 GB download), plus the Salamander grand piano (1.2 GB) only when `project.json` selects
+it. Installing never downloads them. A Lyria soundtrack or no music needs no samples.
 
 ## For the human
 
@@ -216,11 +220,11 @@ sees what the project has, asks only what the new medium needs, lists what it ca
 clips, claims, the made-up data, logo animations, b-roll) and starts ([Kickoff](#kickoff)).
 
 **Changing the video's frame rate or piano.** Ask Claude, or run `./configure.sh --fps 24 --piano
-vsco` in the project folder; after `--piano salamander` run `./setup.sh` to download it. The rate
+vsco` in the project folder; after `--piano salamander` run `./setup.sh --samples` to download it. The rate
 applies to captures, motion graphics and the master; media rendered earlier keeps its old rate
 until it is rendered again. To switch the music between the sample score and Lyria, run
 `./configure.sh --music lyria-3.5` (or `lyria-3-clip-preview`, `score`, `none`); after a switch to
-`score` run `./setup.sh` for the samples.
+`score` run `./setup.sh --samples` for the samples.
 
 **Updating a project to a newer kit.** Run `./install.sh <project-dir> --force` from the newer
 kit, as in [How the kit is used](#how-the-kit-is-used). It runs `./system-deps.sh` again; add
@@ -261,7 +265,7 @@ this update before it can be exported.
   ([guides/video.md](guides/video.md), "CPU-only machines"). On a Mac it is the OpenGL 4.1 that
   macOS ships. A GPU makes renders fast but is not required. The blog needs no GPU.
 - **Disk**: for the video about 25 GB free (up to 5 GB of sample libraries plus up to 3.4 GB of
-  archives while `setup.sh` unpacks them, and room for renders), about 17 GB without the samples;
+  archives while `setup.sh --samples` unpacks them, and room for renders), about 17 GB without the samples;
   for the blog alone about 2 GB.
 - **Optional: a Gemini API key with billing enabled**, only for a narrated voice (Gemini TTS),
   generated b-roll and the listening judge. The free tier allows only 10 TTS requests a day,
@@ -295,9 +299,9 @@ this update before it can be exported.
 
    ```bash
    ./setup.sh --check                  # report only; changes nothing
-   ./setup.sh                          # install and fetch everything missing
+   ./setup.sh                          # install and fetch everything missing, except the music samples
    ./setup.sh --for blog               # only what the blog needs
-   ./setup.sh --no-samples             # without the music sample libraries
+   ./setup.sh --samples                # also download the music sample libraries
    ```
 
    `--for video|blog|both` sets the scope; without it `setup.sh` reads `media` in `project.json`
@@ -314,7 +318,7 @@ this update before it can be exported.
    | Fonts               | both  | `design.json` and the families it names (through `tools/fonts.py`), the system fonts, the terminal fallback fonts                                                                                                                                                                            |
    | Claude Code skills  | both  | `brand`, `narration` and `begin` in `.claude/skills/`; a missing one means: rerun `install.sh` from the kit                                                                                                                                                                              |
    | Brand               | both  | `BRAND.md` (WARN when absent: optional), `design.json` older than a file it is built from (WARN; "The brand skill" below), the logo (video)                                                                                                                                                  |
-   | Sample libraries    | video | only when `project.json` `music` is `score` (the default): downloads and unpacks VSCO-2 CE, and Salamander only when `piano` is `salamander`, into `music/samples/` (resumable; `--no-samples` skips them)                                                                                   |
+   | Sample libraries    | video | only with `--samples` and when `project.json` `music` is `score`: downloads and unpacks VSCO-2 CE, and Salamander only when `piano` is `salamander`, into `music/samples/` (resumable). Without the flag a missing library is a WARN                                                         |
    | Chromium            | both  | the browser Playwright drives, installed with `playwright install chromium`                                                                                                                                                                                                                  |
    | Whisper model       | video | the model `edit/words.py` names, for narration word timings                                                                                                                                                                                                                                  |
    | API key             | video | `GEMINI_API_KEY` (WARN when not set)                                                                                                                                                                                                                                                         |
@@ -414,8 +418,8 @@ the human has no administrator rights. `--setup` then runs `./setup.sh` in the p
 returns its exit code. It ends by printing the next steps: `cd` into the project, start `claude`,
 type `/begin`.
 
-The script asks nothing; the `install` skill does the asking and calls it with `--no-system`, then
-saves the choices itself after the system packages are in. `--fps N --piano vsco|salamander`, given
+The script asks nothing; the `install` skill does the asking and calls it with `--no-system`; it
+saves no video choices, `/begin` does. `--fps N --piano vsco|salamander`, given
 together, save the video's frame rate and piano library in `project.json` with `./configure.sh`
 during the install, for a person who runs the script directly. `--music score|lyria-3.5|lyria-3-clip-preview|none`
 saves the music source, with or without the pair. The `begin` skill reuses saved values and asks
@@ -544,8 +548,9 @@ cd acme-launch
 ```
 
 `inflate.sh` runs `./system-deps.sh` (it asks for the password) and then `./setup.sh`, which
-scopes itself from `project.json` `media` and fetches the sample libraries `piano` selects,
-Chromium and the Whisper model. `--no-samples` passes through to `setup.sh`. It needs network
+scopes itself from `project.json` `media` and fetches Chromium and the Whisper model, and, when
+`music` is `score`, the sample libraries `piano` selects (it passes `--samples`; `--no-samples`
+skips them). It needs network
 access. API keys never travel in the archive: set `GEMINI_API_KEY` on the recipient's machine.
 
 `export-broll.sh <dest-dir>` copies every generated b-roll clip, used in a video or not, and every
@@ -637,22 +642,17 @@ kickoff proper.
 
 The `install` skill (`.claude/skills/install/SKILL.md` in the kit, not copied into projects):
 
-1. Ask where the project goes (the folder name becomes the slug), what to make (video, blog post
-   or both, and which first), and for a video the frame rate (30 suggested), the music source
-   (`score` from sample libraries, `lyria-3.5`, `lyria-3-clip-preview` or `none`) and, with
-   `score`, the piano library: VSCO (CC0, no attribution) unless the human explicitly picks the
-   Salamander grand piano (CC BY 3.0: credited on screen and in the video description). Also
-   whether narration, Lyria or generated b-roll is likely, which decides the Gemini key.
+1. Ask where the project goes (the folder name becomes the slug) and what to make (video, blog
+   post or both, and which first). Also whether narration, Lyria or generated b-roll is likely,
+   which decides the Gemini key. Frame rate, music and piano are left to `/begin`.
 2. Run `./install.sh <dir> --no-system`, unless `<dir>/project.json` exists (a rerun after a
    restart resumes).
 3. Show `<dir>/system-deps.sh --dry-run --for <media>`; the human runs `./system-deps.sh` in a
    second terminal (or gives the dry run to an administrator), and the skill rechecks. The skill
    never runs sudo or the script itself.
-4. Save the choices with `./configure.sh --fps N --piano vsco|salamander --music <source>` and
-   write `media` into `project.json`. A human who asks Claude to decide gets 30 fps, `score` and
-   VSCO.
-5. Run `./setup.sh --check --for <media>` then `./setup.sh --for <media>` (samples only for
-   `score`) until `0 MISSING`.
+4. Write `media` into `project.json`, keeping `slug`.
+5. Run `./setup.sh --check --for <media>` then `./setup.sh --for <media>` until `0 MISSING`. It
+   never downloads the sample libraries; `/begin` does that once the music is a sample score.
 6. The Gemini key, when narration, Lyria, b-roll or the listening judge is likely and the key is unset:
    the human creates it with billing on.
 7. Hand over: `cd <dir> && claude` (`cd <dir> && GEMINI_API_KEY=<key> claude` with the key), then
@@ -663,11 +663,15 @@ The `begin` skill (`.claude/skills/begin/SKILL.md` in the project) runs the kick
 1. Read `project.json` and `NOTES.md`; list the media and artefacts that exist.
 2. Confirm `media` in one line when `/install` set it and there is no `NOTES.md`; otherwise ask
    which media (video, blog post, both) and, for both, which comes first.
-3. With a video whose `fps` or `piano` is absent from `project.json`, ask them as above, with the
-   music source (sample score, Lyria with its model, or none), and save them with
-   `./configure.sh`. Check the machine with `./setup.sh --check --for <media>`; run
-   `./setup.sh --for <media>` only when the check reports MISSING or a medium is added, and loop on
-   `./system-deps.sh` for the human until `0 MISSING`.
+3. With a video whose `fps`, `piano` or `music` is absent from `project.json`, ask the frame rate
+   (30 suggested), the music (none, a sample score, or Lyria with its model) and, with a sample
+   score, the piano library: VSCO (CC0, no attribution) unless the human explicitly picks the
+   Salamander grand piano (CC BY 3.0: credited on screen and in the video description). Save them
+   with `./configure.sh` ("you decide" saves 30 fps, VSCO and `score`). Check the machine with
+   `./setup.sh --check --for <media>`; run `./setup.sh --for <media>` only when the check reports
+   MISSING or a medium is added, and loop on `./system-deps.sh` for the human until `0 MISSING`.
+   When the music is `score`, run `./setup.sh --samples --for <media>` to download the libraries
+   (VSCO about 2.2 GB, Salamander 1.2 GB more) and check again; Lyria or no music downloads none.
 4. Interview: one shared group (product, source and PRD, audience and goal, captures and theme,
    guidance, deliverables), then each medium's own group, skipping what is known. A video may have
    no product source and no captures; the interview then asks for the material the claims come
@@ -821,7 +825,7 @@ workstream's `out/` and `edit/build/`; for the post `post/build/` (the image led
 
 **Not included**: brand files, claims, scenarios, a script, a score, scenes, capture modules, an
 edit decision list, an outline, a draft, prompts, and any recorded, captured or rendered media.
-`setup.sh` fetches the sample libraries and the Whisper model.
+`setup.sh` fetches the Whisper model; `setup.sh --samples` the sample libraries.
 
 **Fonts and colours** come from the project's `design.json`, through one loader per renderer
 (`motion/lib/design.py`, `edit/editkit/design.py`, `fixtures/tui/src/tuicap/design.py`,
@@ -1364,8 +1368,8 @@ What went wrong in finished projects, for both media. Each medium guide and
 - **Music samples** (video): VSCO 2 Community Edition (Versilian Studios, CC0 1.0, no
   attribution needed), the default, piano included; Salamander Grand Piano V3 (Alexander Holm, CC
   BY 3.0, credited on screen and in the video description) only when `project.json` `piano` is
-  `salamander`, which takes the human's explicit consent. `setup.sh` downloads the selected
-  libraries unless it runs with `--no-samples`. `music/CREDITS.md` records
+  `salamander`, which takes the human's explicit consent. `setup.sh --samples` downloads the
+  selected libraries; `/begin` runs it once the music is a sample score. `music/CREDITS.md` records
   sources, files, licences and which instruments each library supplies; everything else in the
   score is synthesized.
 - **Lyria music** (video, when `project.json` `music` names a Lyria model): generated by Google's
