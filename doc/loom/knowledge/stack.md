@@ -21,8 +21,8 @@ Each folder is its own uv project with a committed `uv.lock` (run with `uv run -
 - ffmpeg: video needs libx264, prores_ks and aac (MISSING otherwise); blog clips need libvpx-vp9 (WARN). Hardware encoders `h264_nvenc` and `h264_videotoolbox` are optional.
 - Playwright's Chromium (`setup.sh` installs it), tmux (`tmux_clip.py`), `fc-list` and `fc-match` (`tuicap/fonts.py`, `tools/fonts.py`, `postkit/design.py`), `xz` and `unzip` (sample archives), Mesa EGL on machines without a GPU driver.
 - tuicap fallback fonts are looked up by family through fontconfig (DejaVu Sans Mono, Noto Sans Symbols2, Noto Sans Symbols, Noto Sans Math, Noto Color Emoji on Linux; Menlo, Apple Symbols, Apple Color Emoji on macOS).
-- External services: Gemini (`GEMINI_API_KEY`) for narration (TTS), generated b-roll (Omni), Lyria music (`music/lyria.py`, paid tier only) and the listening judge; billed per request and estimated in `<project>/COSTS.md`.
-- Sample libraries are fetched by `setup.sh` into `music/samples/` only when `project.json` `music` is `score` (the default): VSCO-2 CE always, Salamander Grand Piano only when `piano` is `salamander`.
+- External services: Gemini (`GEMINI_API_KEY`) for narration (TTS), generated b-roll (Omni), Lyria music (`music/lyria.py`, paid tier only) and the listening judge; billed per request and estimated in `<project>/COSTS.md`. The TTS, Omni and Lyria models answer 404 under the SDK's default API version, so `tts.py`, `tools/genvideo.py` and `music/lyria.py` build `genai.Client(http_options={"api_version": "v1beta"})`.
+- Sample libraries are fetched by `./setup.sh --samples` into `music/samples/` only when `project.json` `music` is `score`: VSCO-2 CE always, Salamander Grand Piano only when `piano` is `salamander`. Plain `setup.sh` never downloads them.
 
 ## Kit scripts
 
