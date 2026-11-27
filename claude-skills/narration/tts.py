@@ -118,7 +118,8 @@ def synthesize(model: str, text: str, voice: str, style: str):
     content: dict[str, object] = {"type": "text", "text": text}
     if style:
         content["annotations"] = [{"type": "speech_metadata", "style": style}]
-    client = genai.Client()
+    # The TTS models are served under v1beta only; the default API version answers 404.
+    client = genai.Client(http_options={"api_version": "v1beta"})
     interaction = client.interactions.create(
         model=model,
         input=[{"type": "user_input", "content": [content]}],

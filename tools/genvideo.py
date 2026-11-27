@@ -358,7 +358,8 @@ def main():
         raise SystemExit("invalid shot list:\n" + "\n".join(errors))
     if not jobs:
         return
-    client = genai.Client()  # reads GEMINI_API_KEY from the environment
+    # The interactions API serves these models under v1beta only; the default version answers 404.
+    client = genai.Client(http_options={"api_version": "v1beta"})  # reads GEMINI_API_KEY
     with ThreadPoolExecutor(max_workers=3) as ex, timed("broll", "run", shots=len(jobs)):
         try:
             schedule(ex, client, jobs, ids)

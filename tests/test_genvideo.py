@@ -238,7 +238,9 @@ def cli(gv, project, monkeypatch):
     """Run main() on a shot list (`failing`: prompts whose calls fail); returns the clients genai.Client() made."""
     made, fail_on = [], set()
 
-    def client():
+    def client(**kwargs):
+        # Omni is served under v1beta only; the default API version answers 404
+        assert kwargs == {"http_options": {"api_version": "v1beta"}}
         made.append(FakeClient(fail_on=fail_on))
         return made[-1]
 

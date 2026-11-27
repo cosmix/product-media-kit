@@ -212,7 +212,8 @@ def gen(a: argparse.Namespace) -> None:
         prompt += sections_text(timeline)
     prompt_file = str(a.prompt.resolve().relative_to(HERE)) if a.prompt.resolve().is_relative_to(HERE) else str(a.prompt)
     names = next_names(a.takes)
-    client = genai.Client()  # reads GEMINI_API_KEY from the environment
+    # The interactions API serves these models under v1beta only; the default version answers 404.
+    client = genai.Client(http_options={"api_version": "v1beta"})  # reads GEMINI_API_KEY
     with ThreadPoolExecutor(max_workers=min(3, a.takes)) as ex, timed("music", "lyria gen", takes=a.takes):
         jobs = [ex.submit(take, client, model, prompt, prompt_file, n) for n in names]
         for job in as_completed(jobs):
