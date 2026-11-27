@@ -153,6 +153,9 @@ particular), then the sections for its role before starting:
   rebuild the report with `uv run tools/metrics.py`. Read it before estimating a batch, and give the
   human the slowest operations when you report after one.
 - B-roll is generated with Gemini Omni only (`tools/genvideo.py`), never Veo.
+- A real capture goes onto a device's screen in a b-roll clip with `tools/screentrack.py`, from the
+  seeds in `broll/track/clips.json` (`guides/video.md` "Screen tracking"); read the check sheet and
+  the metrics before the composite counts as a candidate.
 - When the human wants the b-roll kept for other videos, run `./export-broll.sh <dest-dir>` (`guides/video.md`, "Exporting b-roll for reuse"); the destination must be outside the project.
 - Previews before masters: render the master only after your OK, and hold it while any upstream
   asset is being re-rendered.

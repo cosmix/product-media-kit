@@ -1121,6 +1121,96 @@ candidate's licence field for Creative Commons Attribution, cut short segments, 
 sheets, and record title, channel, URL, licence and the range used in `broll/CREDITS.md`
 ([Subtitles and credits](#subtitles-and-credits)).
 
+### Screen tracking
+
+`tools/screentrack.py` puts a real capture on the screen of a device in a generated clip: a phone
+in a hand, a laptop on a desk. Omni draws the device with arbitrary content on its display, so the
+tool finds the display in every frame, matches a composite to the plate, and writes a candidate
+clip with the capture on the screen. It tracks KLT features on the device and its surroundings
+(a RANSAC homography predicts the display in the next frame), refines each side to the image edge
+at sub-pixel precision, smooths the corners, and measures the bezel and the display's aspect. It
+needs `opencv-python-headless` and `numpy`, which `uv run` installs from the script's own header,
+and `ffmpeg` to encode.
+
+The lead writes `broll/track/clips.json`, one entry per clip to track. `<clip>` is the stem of
+`broll/gen/omni/<clip>.mp4`:
+
+```json
+{
+  "04_desk_device": {
+    "seed_frame": 0,
+    "seed": [[612, 180], [1288, 204], [1292, 760], [608, 742]],
+    "reference": "outer",
+    "polarity": 1,
+    "inset": null,
+    "reflection": 0.3
+  }
+}
+```
+
+| Field        | Meaning                                                                                                                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `seed_frame` | A frame where the whole display is visible; the track runs from it forward and back                                                                                                            |
+| `seed`       | The display's four corners on that frame in pixels, `[x, y]`, ordered TL, TR, BR, BL                                                                                                           |
+| `reference`  | `"screen"` when the edge to follow is the display's own border (a lit screen against a black bezel); `"outer"` when it is the device's outer edge against its surroundings (a dark screen)      |
+| `polarity`   | `1` when the inside of that edge is darker than the outside, `-1` when brighter                                                                                                                |
+| `inset`      | `[left, top, right, bottom]` fractions of the tracked quad's sides; `null` measures the bezel on the seed frame. With `"outer"` the display is this inset of the tracked outer edge           |
+| `focal`      | Optional, in px. Fixes the focal length for the aspect measurement. A clip whose views of the display are too alike to solve it needs it: reuse a value solved on another clip from the same generator and framing, and revisit it when the lens or framing changes |
+| `reflection` | Scales the plate's own screen light reused as the glass reflection in the composite, `0` for none; that light is capped before scaling                                                         |
+
+The script stops with a message naming the clip and the field when an entry is wrong, and with
+what to create when the file is missing.
+
+**Placing the seed.** Extract frames of the clip (`ffmpeg -ss <seconds> -i
+broll/gen/omni/<clip>.mp4 -frames:v 1 frame.png`; the frame number is the seconds times the clip's
+fps) and pick one where the display is fully visible and sharp. Read that PNG and note the four
+corners, in pixels, TL, TR, BR, BL, of the edge `reference` names: the display's border for
+`"screen"`, the device's outer edge for `"outer"`. The seed only has to be close: the first step
+snaps it to the edge, up to a few tens of pixels away.
+
+```bash
+uv run tools/screentrack.py                        # every clip in broll/track/clips.json
+uv run tools/screentrack.py <clip>                 # one clip
+uv run tools/screentrack.py <clip> --no-proof      # JSON and check sheet only, no proof video
+uv run tools/screentrack.py --image <clip>=captures/web/<scenario>/<label>.png
+```
+
+Outputs, per clip:
+
+- `broll/track/<clip>.json`: per-frame display corners (TL, TR, BR, BL; `visible` is false while
+  the display is out of frame) and the `metrics` below;
+- `broll/track/<clip>_check.png`: a contact sheet of eight frames with the tracked edge (magenta)
+  and the display (green) outlined, and 200 % crops of corners;
+- `broll/track/<clip>_proof.mp4`: a test card with a grid, border and corner marks on the display,
+  graded and blurred to match the plate;
+- with `--image`, `broll/candidates/<clip>.mp4` (H.264 crf 10) with the image on the screen instead
+  of the proof. List it in `edl.py`'s `BROLL_CLIPS` like any candidate.
+
+**Review before anything else.** Read the `_check.png`: the green outline must sit on the display
+edge in every tile and in the crops. In the JSON `metrics`:
+
+- `jitter_px`: the largest deviation of an in-frame corner from a smooth fit over the neighbouring
+  frames, in px; lower is steadier, and `jitter_frame` names the worst frame to look at on the
+  sheet and in the proof (`jitter_unsmoothed_px` is the same before smoothing);
+- `edge_offset_max_px` and `edge_offset_p95_px`: how far the image edge sits from the tracked side;
+  large values with a good-looking sheet mean the edge is soft or a corner slides, and
+  `edge_offset_worst_frame` is where to look;
+- `aspect_ratio` (with `aspect_ratio_iqr`), `aspect_fit` (the nearest of 16:10 and 16:9) and
+  `focal_px`: the display's width over height. A ratio far from any real display, or an iqr that
+  is wide, means the focal length was not solved: set `focal`;
+- `frames_klt`, `frames_klt_shift`, `frames_velocity` and `frames_edge_locked`: how each frame was
+  predicted and how many found their edge. Many `velocity` frames mean the track coasted.
+
+Then watch the proof video: the grid lines stay on the display, the corner marks stay in the
+corners, and nothing swims against the plate. A track that fails any of this is not a candidate;
+fix the seed, `reference`, `polarity` or `inset`, or generate the clip again.
+
+`--image` places the PNG as is, so it must already have the display's aspect, the
+`metrics.aspect_ratio` in the clip's JSON. The tool prints a warning on stderr when the image's
+aspect differs from it by more than 3 %, and the image is then stretched. Capture the scenario at
+a viewport of that aspect rather than cropping a capture afterwards. Run `--image` after the track
+is reviewed; it tracks again, so the composite always follows the current `clips.json`.
+
 ### Exporting b-roll for reuse
 
 The lead exports a project's b-roll when the human wants it kept for other videos. Each clip goes

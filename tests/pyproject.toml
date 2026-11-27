@@ -6,6 +6,7 @@ dependencies = []
 
 [dependency-groups]
 dev = [
+    "opencv-python-headless>=5.1.0.95",
     "pytest>=9.1.1",
     "ruff>=0.17.0",
 ]
