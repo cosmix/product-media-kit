@@ -158,9 +158,11 @@ def music_track(n: int, voice: np.ndarray) -> np.ndarray:
     # carve the voice's presence band out of the bed while speech is up (dynamic EQ)
     carved = sosfilt(peaking(2200, -3.5, 0.9), mix, axis=0)
     mix = mix + (carved - mix) * speech[:, None]
-    # music bed around -27.5 LUFS after ducking, i.e. well under the voice
+    # music bed around -27.5 LUFS after ducking, i.e. well under the voice; the EDL's optional
+    # MUSIC_LUFS lowers it for a dense score (a drum groove) that ducking alone cannot clear
     loud = meter.integrated_loudness(mix)
-    return mix * undb(-27.5 - loud) if np.isfinite(loud) else mix
+    target = float(getattr(edl(), "MUSIC_LUFS", -27.5))
+    return mix * undb(target - loud) if np.isfinite(loud) else mix
 
 
 def _current_stems(full: Path) -> list[Path]:

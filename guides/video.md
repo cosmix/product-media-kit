@@ -1313,7 +1313,9 @@ for a change of subject, say), and dissolve the credit line in.
 `edit/mix.py` writes `edit/out/mix.wav`: the narration chain (high-pass, presence, de-essing, light
 compression, voice at about -18 LUFS), the music ducked 8.5 dB under speech (rhythm stems only
 4.5 dB) with a hold and smooth ramps so gaps swell back up, a further melodic duck in the EDL's
-`BUSY` scenes where a dense score meets dense narration, quiet UI sound design (whooshes on
+`BUSY` scenes where a dense score meets dense narration, the bed set to -27.5 LUFS after ducking
+(the EDL's optional `MUSIC_LUFS`, e.g. `-31.0`, lowers it for a drum-driven track the ducking
+alone leaves too close to the voice), quiet UI sound design (whooshes on
 `push` and `zoom` transitions, ticks on cursor clicks) placed from the edit decision list, and
 mastering to -14 LUFS integrated with true peak under -1 dBTP (the limiter sits at -1.6 dBTP to
 leave margin for AAC overshoot).
