@@ -171,7 +171,7 @@ while IFS= read -r f; do
 done <<<"$KIT_LIST"
 # the skills: every folder in claude-skills/ except caches, one name per line
 SKILLS="$(cd "$KIT/claude-skills" && for d in */; do
-  case "$d" in __pycache__/|"*/") ;; *) printf '%s\n' "${d%/}" ;; esac
+  case "$d" in (__pycache__/|"*/") ;; (*) printf '%s\n' "${d%/}" ;; esac
 done)"
 [ -n "$SKILLS" ] || { echo "kit is incomplete: no skills in claude-skills/" >&2; exit 1; }
 while IFS= read -r s; do
